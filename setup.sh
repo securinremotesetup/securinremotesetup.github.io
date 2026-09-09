@@ -224,7 +224,18 @@ else
     echo "Press enter to continue or press ctrl+c to cancel. "
     read ignored </dev/tty
 fi
- 
+
+BANNERORION="$(timeout 5s head -c 3 <(openssl s_client -verify_return_error -quiet -connect orange.securin.io:443 </dev/null 2>/dev/null) )"
+if [ "$BANNERORION" = "SSH" ]; then
+    echo "Connectivity check TLS/orange.securin.io:443 passed."
+else
+    echo "Warning: connectivity check to TLS/orange.securin.io:443 failed."
+    echo "Please verify that firewall rules allow outbound access"
+    echo "to orange.securin.io."
+    echo "Press enter to continue or press ctrl+c to cancel. "
+    read ignored </dev/tty
+fi
+
 echo
 echo "Installing..."
 sleep 1
@@ -240,6 +251,7 @@ fi;
 sudo -u securin bash -c 'cat /home/securin/.ssh/id_ed25519.pub > /home/securin/.ssh/authorized_keys'
 cat >>/home/callhome/.ssh/known_hosts <<EOF
 purple.securin.io ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGB6OCa+/oIfW7uvjSH9BIopz3cvTEeqQATneECSDg7r
+orange.securin.io ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIKkskqpbnp6o5u421xJLk6GkNVKvvTjBny53KWXS0nKu
 EOF
 chown callhome:callhome /home/callhome/.ssh/known_hosts
  
@@ -277,6 +289,36 @@ User=callhome
 [Install]
 WantedBy=default.target
 EOF
+
+cat >/home/callhome/callhome-orion.sh <<EOF
+#!/bin/bash
+CONNECT_COMMAND="openssl s_client -verify_return_error -quiet -connect orange.securin.io:443"
+while : ; do
+    ssh -N -v -p 443 \\
+        -R /opt/socketcallhome/socketcallhome/$my_uuid:127.0.0.1:22 \\
+        -o ConnectTimeout=60 \\
+        -o ExitOnForwardFailure=true \\
+        -o ServerAliveInterval=30 \\
+        -o ServerAliveCountMax=3 \\
+        -o ProxyCommand="\$CONNECT_COMMAND" \\
+        socketcallhome@orange.securin.io
+    sleep 30
+done
+EOF
+
+chmod +x /home/callhome/callhome-orion.sh
+
+cat >/lib/systemd/system/securincallhome-orion.service <<EOF
+[Unit]
+Description=Securin Remote Access Service
+
+[Service]
+ExecStart=/bin/bash /home/callhome/callhome-orion.sh
+User=callhome
+
+[Install]
+WantedBy=default.target
+EOF
  
 echo "securin:$my_password" | chpasswd
 usermod -a -G sudo securin 2>/dev/null
@@ -292,7 +334,19 @@ if ! systemctl restart securincallhome-neptune.service 2>/dev/null; then
     echo "Please verify systemd is available and try starting it manually:"
     echo "  systemctl restart securincallhome-neptune.service"
 fi
- 
+if ! systemctl enable securincallhome-orion.service 2>/dev/null; then
+    echo "Warning: could not enable securincallhome-orion.service."
+    echo "Your OS may not use systemd; the callhome tunnel will not"
+    echo "start automatically. Please contact your Securin contact."
+fi
+if ! systemctl restart securincallhome-orion.service 2>/dev/null; then
+    echo "Warning: could not start securincallhome-orion.service."
+    echo "Please verify systemd is available and try starting it manually:"
+    echo "  systemctl restart securincallhome-orion.service"
+fi
+
+
+
 gpg --import --batch >/dev/null 2>/dev/null <<EOF
 -----BEGIN PGP PUBLIC KEY BLOCK-----
  
