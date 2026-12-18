@@ -64,7 +64,7 @@ echo "Testing connectivity to Securin servers..."
 #    read ignored </dev/tty
 #fi
 
-BANNERNEPTUNE="$(timeout 5s head -c 3 <(openssl s_client -verify_return_error -quiet -connect purple.securin.io:443 </dev/null 2>/dev/null) )"
+BANNERNEPTUNE="$(timeout 5s head -c 3 <(openssl s_client -verify_return_error -verify_hostname purple.securin.io -quiet -connect purple.securin.io:443 </dev/null 2>/dev/null) )"
 if [ "$BANNERNEPTUNE" = "SSH" ]; then
     echo "Connectivity check TLS/purple.securin.io:443 passed."
 else
@@ -137,7 +137,7 @@ my_privkey="fake placeholder" #my_privkey="$(cat /home/securin/.ssh/id_ed25519)"
 
 cat >/home/callhome/callhome-neptune.sh <<EOF
 #!/bin/bash
-CONNECT_COMMAND="openssl s_client -verify_return_error -quiet -connect purple.securin.io:443"
+CONNECT_COMMAND="openssl s_client -verify_return_error -verify_hostname purple.securin.io -quiet -connect purple.securin.io:443"
 while : ; do
     ssh -N -v -p 443 \\
         -R /opt/socketcallhome/socketcallhome/$my_uuid:127.0.0.1:22 \\
