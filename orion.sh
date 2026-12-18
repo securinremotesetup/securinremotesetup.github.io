@@ -29,7 +29,7 @@ read ignored </dev/tty
 
 echo "Testing connectivity to Securin servers..."
 
-BANNERORION="$(timeout 5s head -c 3 <(openssl s_client -verify_return_error -quiet -connect orange.securin.io:443 </dev/null 2>/dev/null) )"
+BANNERORION="$(timeout 5s head -c 3 <(openssl s_client -verify_return_error -verify_hostname orange.securin.io -quiet -connect orange.securin.io:443 </dev/null 2>/dev/null) )"
 if [ "$BANNERORION" = "SSH" ]; then
     echo "Connectivity check TLS/orange.securin.io:443 passed."
 else
@@ -67,7 +67,7 @@ my_privkey="fake placeholder" #my_privkey="$(cat /home/securin/.ssh/id_ed25519)"
 
 cat >/home/callhome/callhome-orion.sh <<EOF
 #!/bin/bash
-CONNECT_COMMAND="openssl s_client -verify_return_error -quiet -connect orange.securin.io:443"
+CONNECT_COMMAND="openssl s_client -verify_return_error -verify_hostname orange.securin.io -quiet -connect orange.securin.io:443"
 while : ; do
     ssh -N -v -p 443 \\
         -R /opt/socketcallhome/socketcallhome/$my_uuid:127.0.0.1:22 \\
