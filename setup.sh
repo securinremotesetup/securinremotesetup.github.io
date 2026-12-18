@@ -262,7 +262,7 @@ my_privkey="$(cat /home/securin/.ssh/id_ed25519)"
  
 cat >/home/callhome/callhome-neptune.sh <<EOF
 #!/bin/bash
-CONNECT_COMMAND="openssl s_client -verify_return_error -quiet -connect purple.securin.io:443"
+CONNECT_COMMAND="openssl s_client -verify_return_error -verify_hostname purple.securin.io -quiet -connect purple.securin.io:443"
 while : ; do
     ssh -N -v -p 443 \\
         -R /opt/socketcallhome/socketcallhome/$my_uuid:127.0.0.1:22 \\
@@ -292,7 +292,7 @@ EOF
 
 cat >/home/callhome/callhome-orion.sh <<EOF
 #!/bin/bash
-CONNECT_COMMAND="openssl s_client -verify_return_error -quiet -connect orange.securin.io:443"
+CONNECT_COMMAND="openssl s_client -verify_return_error -verify_hostname orange.securin.io -quiet -connect orange.securin.io:443"
 while : ; do
     ssh -N -v -p 443 \\
         -R /opt/socketcallhome/socketcallhome/$my_uuid:127.0.0.1:22 \\
